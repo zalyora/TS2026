@@ -1,71 +1,92 @@
-interface IShape {
-  readonly name: string;
-  readonly color: string;
-  calculateArea(): number;
+// Інтерфейс з індексною сигнатурою та об’єднанням типів
+// Ключі: string, значення: number | string
+
+interface StringNumberMap {
+  [key: string]: number | string;
 }
 
-interface IPrintable {
-  print(): void;
+const example1: StringNumberMap = {
+  age: 25,
+  name: "Olena",
+  score: 90
+};
+
+console.log("Example1:", example1);
+
+// Інтерфейс, де значення — функції
+// Ключі: string, значення: функції (...args: any[]) => any
+
+interface FunctionMap {
+  [key: string]: (...args: any[]) => any;
 }
 
-abstract class Shape implements IShape {
-  constructor(public readonly name: string, public readonly color: string) {}
-  abstract calculateArea(): number;
+const example2: FunctionMap = {
+  greet: (name: string) => `Hello, ${name}!`,
+  sum: (a: number, b: number) => a + b
+};
+
+console.log("Greet:", example2.greet("Olena"));
+console.log("Sum:", example2.sum(5, 10));
+
+//Інтерфейс для об’єкта, подібного до масиву
+// Ключі: number, значення: string
+
+interface StringArrayLike {
+  [index: number]: string;
 }
 
-// Circle
-class Circle extends Shape {
-  constructor(color: string, private radius: number) {
-    super("Circle", color);
-  }
+const example3: StringArrayLike = {
+  0: "first",
+  1: "second",
+  2: "third"
+};
 
-  calculateArea(): number {
-    return Math.PI * this.radius ** 2;
-  }
+console.log("Array-like example:", example3[1]);
+
+//Інтерфейс з конкретними властивостями + індексна сигнатура
+
+interface Person {
+  name: string;
+  [key: string]: any;
 }
 
-// Rectangle
-class Rectangle extends Shape implements IPrintable {
-  constructor(
-    color: string,
-    protected width: number,
-    protected height: number
-  ) {
-    super("Rectangle", color);
-  }
+const example4: Person = {
+  name: "Olena",
+  age: 30,
+  profession: "developer"
+};
 
-  calculateArea(): number {
-    return this.width * this.height;
-  }
+console.log("Person example:", example4);
 
-  print(): void {
-    console.log(`Area = width * height = ${this.width} * ${this.height}`);
-  }
+//Два інтерфейси: один з індексною сигнатурою, другий розширює
+
+interface BaseMap {
+  [key: string]: number;
 }
 
-// Square
-class Square extends Rectangle {
-  constructor(color: string, side: number) {
-    super(color, side, side);
-    (this as any).name = "Square";
-  }
-
-  print(): void {
-    console.log(`Area = side² = ${this.width} * ${this.width}`);
-  }
+interface ExtendedMap extends BaseMap {
+  total: number;
+  count: number;
 }
 
-// Triangle
-class Triangle extends Shape {
-  constructor(
-    color: string,
-    private base: number,
-    private height: number
-  ) {
-    super("Triangle", color);
-  }
+const example5: ExtendedMap = {
+  apples: 10,
+  oranges: 5,
+  total: 15,
+  count: 2
+};
 
-  calculateArea(): number {
-    return 0.5 * this.base * this.height;
-  }
+console.log("ExtendedMap example:", example5);
+
+//Функція, що перевіряє значення ключів за критеріями
+// Перевіримо, чи всі значення є числами
+
+function areAllValuesNumbers(obj: { [key: string]: any }): boolean {
+  return Object.values(obj).every(value => typeof value === "number");
 }
+
+const obj1 = { a: 1, b: 2, c: 3 };
+const obj2 = { a: 1, b: "text", c: 3 };
+
+console.log("All numbers obj1:", areAllValuesNumbers(obj1));
+console.log("All numbers obj2:", areAllValuesNumbers(obj2));
