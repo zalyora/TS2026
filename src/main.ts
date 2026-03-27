@@ -1,124 +1,84 @@
-// 1. Створіть тип FilterCallback. Функція, яка приймає value (строку або число) і повертає boolean.
-// Використовуйте цей тип для параметра predicate у функції filterItems.
+// 1. У вас є типи Car, Truck та об'єднання Vehicle. Напишіть функцію getVehicleCapacity(vehicle: Vehicle): string,
+// яка робить звуження типу за дискримінантом kind та повертає спецефічне повідомлення про навантаження.
+// Реалізуйте вичерпну перевірку за допомогою функції. Додайте до об'єднання новий тип Motorcycle, щоб переконатися,
+// що ваша функція "впаде" з помилкою на етапі компіляції.
 
-type FilterCallback = (value: string | number) => boolean;
-
-function filterItems(items: any, predicate: FilterCallback): any {
-  const result: any = [];
-
-  for (const item of items) {
-    if (!predicate(item)) continue;
-    result.push(item);
-  }
-
-  return result;
+interface Car {
+  kind: 'car';
+  passengers: number;
 }
 
-const numbers = [1, 2, 3, 4, 5];
-const evenNumbers = filterItems(numbers, (x) => typeof x === 'number' && x % 2 === 0);
-
-// 2. Типізуйте функцію sendEvent. Вона приймає:
-//  a. eventType: суворий літерал Attack | Move | Interact
-//  b. ...payload:
-//    - Attack => (targetId: number, weapon: string)
-//    - Move => (x: number, y: number)
-//    - Interact => (targetId: number)
-
-type EventType = "Attack" | "Move" | "Interact";
-type EventPayloadMap = {
-  Attack: [targetId: number, weapon: string];
-  Move: [x: number, y: number];
-  Interact: [targetId: number];
-};
-
-function sendEvent<T extends EventType>(eventType: T, ...payload: EventPayloadMap[T]) {
-  console.info(`Event: ${eventType}, Data: ${payload.join(', ')}`);
+interface Truck {
+  kind: 'truck';
+  cargoWeight: number;
 }
 
-// 3. Функція runCommand поводиться по-різному залежно від команди.
-//  - get-health, targetId: number -> повертає health.
-//  - get-status, targetId: number -> повертає status.
-//  - search-area, x: number, y: number, radius?: number -> повертає список знайденого.
-//  - spawn-creep, type: goblin | orc -> повертає об'єкт { id: number, type: string }.
-
-// TODO: Declare overloads here
-
-function runCommand(command: 'get-health', targetId: number): number;
-function runCommand(command: 'get-status', targetId: number): string;
-function runCommand(
-  command: 'search-area',
-  x: number,
-  y: number,
-  radius?: number
-): string[];
-function runCommand(
-  command: 'spawn-creep',
-  type: 'goblin' | 'orc'
-): { id: number; type: string };
-
-function runCommand(
-  command: 'get-health' | 'get-status' | 'search-area' | 'spawn-creep',
-  arg1: number | 'goblin' | 'orc',
-  arg2?: number,
-  arg3?: number
-): number | string | string[] | { id: number; type: string } {
-  if (command === 'get-health') {
-    return 100;
-  }
-  if (command === 'get-status') {
-    return 'Stunned';
-  }
-  if (command === 'search-area') {
-    return ['Rock', 'Tree', 'Chest'];
-  }
-  if (command === 'spawn-creep') {
-    return { id: Math.random(), type: arg1  as 'goblin' | 'orc' };
-  }
-  throw new Error('Unknown command');
+interface Motorcycle {
+  kind: 'motorcycle';
+  hasSidecar: boolean;
 }
-const result = runCommand('get-health', 1);
 
-// 4. Функція calculateDamage рахує урон, але вона також має властивість history, яка є масивом чисел.
-// Також вона має метод showHistory(), який нічого не повертає.
-// Опишіть цей тип DamageCalculator і типізуйте константу.
+type Vehicle = Car | Truck | Motorcycle;
 
-// TODO: Define DamageCalculator type
+function assertNever(x: never): never {
+  throw new Error(`Unexpected object: ${JSON.stringify(x)}`);
+}
 
-type DamageCalculator = {
-  (min: number, max: number): number;
-  history: number[];
-  showHistory(): void;
-};
+function getVehicleCapacity(vehicle: Vehicle): string {
+  switch (vehicle.kind) {
+    case 'car':
+      return `Passenger capacity: ${vehicle.passengers}`;
 
-const calculateDamage: DamageCalculator = function (min, max) {
-  const dmg = Math.floor(Math.random() * (max - min) + min);
-  calculateDamage.history.push(dmg);
-  return dmg;
-};
+    case 'truck':
+      return `Cargo capacity: ${vehicle.cargoWeight} kg`;
 
-calculateDamage.history = [];
-
-calculateDamage.showHistory = function () {
-  console.info('History:', this.history);
-};
-
-
-// 5. У нас є тип GameState. Напишіть функцію processState, яка повертає повідомлення.
-// У default зробіть перевірку, щоб переконатися, що всі стани оброблені.
-// Якщо додати новий стан у GameState, TS повинен підсвітити помилку в switch.
-
-type GameState = 'Loading' | 'Playing' | 'Paused'; // 'GameOver'
-
-function processState(state: GameState): string {
-  switch (state) {
-    case 'Loading':
-      return 'Please wait...';
-    case 'Playing':
-      return 'Game is on!';
-    case 'Paused':
-      return 'Press Start to continue';
     default:
-      const _exhaustiveCheck: never = state;
-      return `Unknown ${state}`;
+      return assertNever(vehicle);
   }
 }
+
+// 2. Ви отримуєте повідомлення через WebSocket, яке має тип unknown. Реалізуйте функцію-захисник типу isChatMessage,
+// яка перевіряє, чи відповідає отриманий об'єкт інтерфейсу ChatMessage. Використовуйте різні оператори
+// для безпечної перевірки.
+
+interface ChatMessage {
+  text: string;
+  authorId: number;
+}
+
+function isChatMessage(data: unknown): data is ChatMessage {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "text" in data &&
+    "authorId" in data &&
+    typeof (data as any).text === "string" &&
+    typeof (data as any).authorId === "number"
+  );
+}
+
+function processMessage(data: unknown): void {
+  if (isChatMessage(data)) {
+    console.info(`User ${data.authorId} says: "${data.text.toUpperCase()}"`);
+  } else {
+    console.error('Invalid format');
+  }
+}
+
+// 3. Тип RouteHandlers вимагає, щоб значенням маршруту була строка (назва компонента) або об'єкт із функцією action.
+// Створіть об'єкт appRoutes із маршрутами home (string) та login (об'єкт із методом action).
+// Оголосіть його так, щоб компілятор перевірив відповідність типу RouteHandlers, але водночас зберіг точну структуру об'єкта.
+// Переконайтеся, що виклик appRoutes.login.action() не викликає помилки.
+
+type RouteHandlers = {
+  [routePath: string]: string | { action: () => void };
+};
+const appRoutes = {
+  home: "HomeComponent",
+  login: {
+    action: () => {
+      console.log("Login action");
+    },
+  },
+} satisfies RouteHandlers;
+appRoutes.login.action();
