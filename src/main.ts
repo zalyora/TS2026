@@ -1,161 +1,124 @@
-// Сутності
+// 1. Створіть тип FilterCallback. Функція, яка приймає value (строку або число) і повертає boolean.
+// Використовуйте цей тип для параметра predicate у функції filterItems.
 
-interface Film {
-  title: string;
-  year: number;
-  rating: number;
-  awards: string[];
+type FilterCallback = (value: string | number) => boolean;
+
+function filterItems(items: any, predicate: FilterCallback): any {
+  const result: any = [];
+
+  for (const item of items) {
+    if (!predicate(item)) continue;
+    result.push(item);
+  }
+
+  return result;
 }
 
-interface Category {
-  name: string;
-  films: Film[];
-}
+const numbers = [1, 2, 3, 4, 5];
+const evenNumbers = filterItems(numbers, (x) => typeof x === 'number' && x % 2 === 0);
 
-// Типи фільтрів
+// 2. Типізуйте функцію sendEvent. Вона приймає:
+//  a. eventType: суворий літерал Attack | Move | Interact
+//  b. ...payload:
+//    - Attack => (targetId: number, weapon: string)
+//    - Move => (x: number, y: number)
+//    - Interact => (targetId: number)
 
-enum GridFilterTypeEnum {
-  Match = "match",
-  Range = "range",
-  Values = "values",
-}
-
-// Фільтр для Match та Range
-type GridFilterValue<T> = {
-  type: GridFilterTypeEnum.Match | GridFilterTypeEnum.Range;
-  filter: T extends (string | number | string[]) ? T : never;
-  filterTo?: T extends (string | number) ? T : never;
+type EventType = "Attack" | "Move" | "Interact";
+type EventPayloadMap = {
+  Attack: [targetId: number, weapon: string];
+  Move: [x: number, y: number];
+  Interact: [targetId: number];
 };
 
-// Фільтр для Values
-type GridFilterSetValues<T> = {
-  type: GridFilterTypeEnum.Values;
-  values: T[];
+function sendEvent<T extends EventType>(eventType: T, ...payload: EventPayloadMap[T]) {
+  console.info(`Event: ${eventType}, Data: ${payload.join(', ')}`);
+}
+
+// 3. Функція runCommand поводиться по-різному залежно від команди.
+//  - get-health, targetId: number -> повертає health.
+//  - get-status, targetId: number -> повертає status.
+//  - search-area, x: number, y: number, radius?: number -> повертає список знайденого.
+//  - spawn-creep, type: goblin | orc -> повертає об'єкт { id: number, type: string }.
+
+// TODO: Declare overloads here
+
+function runCommand(command: 'get-health', targetId: number): number;
+function runCommand(command: 'get-status', targetId: number): string;
+function runCommand(
+  command: 'search-area',
+  x: number,
+  y: number,
+  radius?: number
+): string[];
+function runCommand(
+  command: 'spawn-creep',
+  type: 'goblin' | 'orc'
+): { id: number; type: string };
+
+function runCommand(
+  command: 'get-health' | 'get-status' | 'search-area' | 'spawn-creep',
+  arg1: number | 'goblin' | 'orc',
+  arg2?: number,
+  arg3?: number
+): number | string | string[] | { id: number; type: string } {
+  if (command === 'get-health') {
+    return 100;
+  }
+  if (command === 'get-status') {
+    return 'Stunned';
+  }
+  if (command === 'search-area') {
+    return ['Rock', 'Tree', 'Chest'];
+  }
+  if (command === 'spawn-creep') {
+    return { id: Math.random(), type: arg1  as 'goblin' | 'orc' };
+  }
+  throw new Error('Unknown command');
+}
+const result = runCommand('get-health', 1);
+
+// 4. Функція calculateDamage рахує урон, але вона також має властивість history, яка є масивом чисел.
+// Також вона має метод showHistory(), який нічого не повертає.
+// Опишіть цей тип DamageCalculator і типізуйте константу.
+
+// TODO: Define DamageCalculator type
+
+type DamageCalculator = {
+  (min: number, max: number): number;
+  history: number[];
+  showHistory(): void;
 };
 
-// Загальний тип фільтра
-type GridFilter<T> = GridFilterValue<T> | GridFilterSetValues<T>;
+const calculateDamage: DamageCalculator = function (min, max) {
+  const dmg = Math.floor(Math.random() * (max - min) + min);
+  calculateDamage.history.push(dmg);
+  return dmg;
+};
 
-// Фільтри списків
+calculateDamage.history = [];
 
-interface FilmFilters {
-  title?: GridFilter<string>;
-  year?: GridFilter<number>;
-  rating?: GridFilter<number>;
-  awards?: GridFilter<string[]>;
-}
+calculateDamage.showHistory = function () {
+  console.info('History:', this.history);
+};
 
-interface CategoryFilters {
-  name?: GridFilter<string>;
-  films?: GridFilter<Film>;
-}
 
-// Допоміжні функції для фільтрації
+// 5. У нас є тип GameState. Напишіть функцію processState, яка повертає повідомлення.
+// У default зробіть перевірку, щоб переконатися, що всі стани оброблені.
+// Якщо додати новий стан у GameState, TS повинен підсвітити помилку в switch.
 
-function matchesFilterValue<T>(item: T, filter: GridFilterValue<T>): boolean {
-  if (filter.type === GridFilterTypeEnum.Match) {
-    if (Array.isArray(item)) {
-      return (item as unknown as string[]).includes(filter.filter as unknown as string);
-    }
-    return item === filter.filter;
-  } else if (filter.type === GridFilterTypeEnum.Range) {
-    if (typeof item === "number" && typeof filter.filter === "number" && typeof filter.filterTo === "number") {
-      return item >= filter.filter && item <= filter.filterTo;
-    }
-    return false;
-  }
-  return false;
-}
+type GameState = 'Loading' | 'Playing' | 'Paused'; // 'GameOver'
 
-function matchesFilterSetValues<T>(item: T, filter: GridFilterSetValues<T>): boolean {
-  if (Array.isArray(item)) {
-    return (item as unknown as string[]).some(i => filter.values.includes(i as unknown as T));
-  }
-  return filter.values.includes(item);
-}
-
-function matchesFilter<T>(item: T, filter: GridFilter<T>): boolean {
-  if (filter.type === GridFilterTypeEnum.Match || filter.type === GridFilterTypeEnum.Range) {
-    return matchesFilterValue(item, filter as GridFilterValue<T>);
-  } else {
-    return matchesFilterSetValues(item, filter as GridFilterSetValues<T>);
-  }
-}
-
-// Список фільмів
-
-class FilmList {
-  private films: Film[];
-  private filters: FilmFilters = {};
-
-  constructor(films: Film[]) {
-    this.films = films;
-  }
-
-  // Для точного пошуку / match
-  applySearchValue<K extends keyof FilmFilters>(
-    field: K,
-    value: Extract<FilmFilters[K], GridFilterValue<any>>
-  ) {
-    this.filters[field] = value;
-  }
-
-  // Для Range / Values
-  applyFiltersValue<K extends keyof FilmFilters>(
-    field: K,
-    value: FilmFilters[K]
-  ) {
-    this.filters[field] = value;
-  }
-
-  getFiltered(): Film[] {
-    return this.films.filter(film => {
-      return Object.entries(this.filters).every(([key, filter]) => {
-        const k = key as keyof Film;
-        const value = film[k];
-        return filter ? matchesFilter(value as any, filter as any) : true;
-      });
-    });
-  }
-}
-
-// Список категорій
-
-class CategoryList {
-  private categories: Category[];
-  private filters: CategoryFilters = {};
-
-  constructor(categories: Category[]) {
-    this.categories = categories;
-  }
-
-  applySearchValue<K extends keyof CategoryFilters>(
-    field: K,
-    value: Extract<CategoryFilters[K], GridFilterValue<any>>
-  ) {
-    this.filters[field] = value;
-  }
-
-  applyFiltersValue<K extends keyof CategoryFilters>(
-    field: K,
-    value: CategoryFilters[K]
-  ) {
-    this.filters[field] = value;
-  }
-
-  getFiltered(): Category[] {
-    return this.categories.filter(cat => {
-      return Object.entries(this.filters).every(([key, filter]) => {
-        const k = key as keyof Category;
-        const value = cat[k];
-
-        // Якщо фільтруємо за масивом фільмів
-        if (k === "films" && filter) {
-          return (value as Film[]).some(film => matchesFilter(film, filter as GridFilter<Film>));
-        }
-
-        return filter ? matchesFilter(value as any, filter as any) : true;
-      });
-    });
+function processState(state: GameState): string {
+  switch (state) {
+    case 'Loading':
+      return 'Please wait...';
+    case 'Playing':
+      return 'Game is on!';
+    case 'Paused':
+      return 'Press Start to continue';
+    default:
+      const _exhaustiveCheck: never = state;
+      return `Unknown ${state}`;
   }
 }
